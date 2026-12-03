@@ -1,0 +1,47 @@
+
+name: BLACKY VPN 2 - Extract and Build
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get repository
+        uses: actions/checkout@v4
+
+      - name: Extract BLACKY VPN 2 project
+        run: |
+          unzip -o BLACKY-VPN-2-GITHUB-CI.zip -d /tmp/blacky-project
+          test -f /tmp/blacky-project/settings.gradle.kts
+          cp -a /tmp/blacky-project/. .
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Build APK
+        run: gradle --no-daemon --stacktrace clean assembleDebug
+
+      - name: Verify APK
+        run: test -s app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Save APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: BLACKY-VPN-2-APK
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
